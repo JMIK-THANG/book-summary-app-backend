@@ -19,14 +19,14 @@ function bookController(pool) {
 
   const addBook = async (req, res) => {
     try {
-      const { title, author, summary, category } = req.body || {};
+      const { title, author, summary, category, falam_title, summarizer } = req.body || {};
       const image = req.file ? req.file.path : null;
 
       const result = await pool.query(
-        `INSERT INTO books (title, author, image, summary, category)
-         VALUES ($1, $2, $3, $4, $5)
+        `INSERT INTO books (title, author, image, summary, category, falam_title, summarizer)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
          RETURNING *`,
-        [title, author, image, summary, category],
+        [title, author, image, summary, category, falam_title?.trim() || null, summarizer?.trim() || null],
       );
 
       res.status(201).json({
@@ -44,19 +44,21 @@ function bookController(pool) {
   const updateBook = async (req, res) => {
     try {
       const { id } = req.params;
-      const { title, author, summary, category } = req.body;
+      const { title, author, summary, category, falam_title, summarizer } = req.body;
       const image = req.file?.path || null;
 
       const result = await pool.query(
         `UPDATE books
          SET title = $1,
              author = $2,
-             image = $3,
+             image = COALESCE($3, image),
              summary = $4,
-             category = $5
+             category = $5,
+             falam_title = CASE WHEN $7::text IS NULL THEN falam_title ELSE NULLIF($7, '') END,
+             summarizer = CASE WHEN $8::text IS NULL THEN summarizer ELSE NULLIF($8, '') END
          WHERE id = $6
          RETURNING *`,
-        [title, author, image, summary, category, id],
+        [title, author, image, summary, category, id, falam_title?.trim(), summarizer?.trim()],
       );
 
       if (result.rows.length === 0) {

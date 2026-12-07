@@ -26,6 +26,17 @@ app.use("/short-reads", shortReadRoutes(pool));
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
+async function start() {
+  await pool.query(
+    "ALTER TABLE books ADD COLUMN IF NOT EXISTS falam_title TEXT, ADD COLUMN IF NOT EXISTS summarizer TEXT",
+  );
+  app.listen(PORT, () => {
+    console.log(`Server is running on port ${PORT}`);
+  });
+}
+
+start().catch((error) => {
+  console.error("Unable to start the server:", error.message);
+  process.exitCode = 1;
+  void pool.end();
 });
