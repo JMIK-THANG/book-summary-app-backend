@@ -1,25 +1,29 @@
 const express = require("express");
 const authenticateToken = require("../middleware/authentication");
+const upload = require("../middleware/upload");
 const { shortReadController } = require("../controller/shortReadController");
 
 const shortReadRouter = express.Router();
 
 function shortReadRoutes(pool) {
-  shortReadRouter.get("/", shortReadController(pool).getShortReads);
+  const controller = shortReadController(pool);
+  shortReadRouter.get("/", controller.getShortReads);
   shortReadRouter.post(
     "/",
     authenticateToken,
-    shortReadController(pool).addShortRead,
+    upload.single("image"),
+    controller.addShortRead,
   );
   shortReadRouter.put(
     "/:id",
     authenticateToken,
-    shortReadController(pool).updateShortRead,
+    upload.single("image"),
+    controller.updateShortRead,
   );
   shortReadRouter.delete(
     "/:id",
     authenticateToken,
-    shortReadController(pool).deleteShortRead,
+    controller.deleteShortRead,
   );
   return shortReadRouter;
 }

@@ -1,8 +1,10 @@
 const pool = require("../config/db");
 
 function shortReadController(pool) {
-  const ensureShortReadsTable = async () => {
-    await pool.query(`
+  let schemaReady;
+
+  const ensureShortReadsTable = () => {
+    schemaReady ??= pool.query(`
       CREATE TABLE IF NOT EXISTS short_reads (
         id SERIAL PRIMARY KEY,
         title VARCHAR(255) NOT NULL,
@@ -10,8 +12,13 @@ function shortReadController(pool) {
         content TEXT NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )
-    `);
+      );
+      ALTER TABLE short_reads ADD COLUMN IF NOT EXISTS image TEXT;
+    `).catch((error) => {
+      schemaReady = undefined;
+      throw error;
+    });
+    return schemaReady;
   };
 
   const getShortReads = async (req, res) => {
@@ -44,10 +51,10 @@ function shortReadController(pool) {
       await ensureShortReadsTable();
 
       const result = await pool.query(
-        `INSERT INTO short_reads (title, author, content)
-         VALUES ($1, $2, $3)
+        `INSERT INTO short_reads (title, author, content, image)
+         VALUES ($1, $2, $3, $4)
          RETURNING *`,
-        [title, author, content],
+        [title, author, content, req.file?.path ?? null],
       );
 
       res.status(201).json({ data: result.rows[0], status: "success" });
@@ -74,10 +81,11 @@ function shortReadController(pool) {
 
       const result = await pool.query(
         `UPDATE short_reads
-         SET title = $1, author = $2, content = $3, updated_at = NOW()
+         SET title = $1, author = $2, content = $3,
+             image = COALESCE($5, image), updated_at = NOW()
          WHERE id = $4
          RETURNING *`,
-        [title, author, content, id],
+        [title, author, content, id, req.file?.path ?? null],
       );
 
       if (result.rows.length === 0) {
