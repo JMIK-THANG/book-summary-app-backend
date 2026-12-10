@@ -8,7 +8,6 @@ const bookRoutes = require("./routes/bookRoutes");
 const commentRoutes = require("./routes/commentRoutes");
 const googleLoginRoute = require("./routes/googleLoginRoutes");
 const dashboardRoute = require("./routes/homeRoutes");
-const shortReadRoutes = require("./routes/shortReadRoutes");
 
 const pool = require("./config/db");
 
@@ -22,7 +21,6 @@ app.use("/books", bookRoutes(pool));
 app.use("/comments", commentRoutes(pool));
 app.use("/google-login", googleLoginRoute(pool));
 app.use("/home", dashboardRoute(pool));
-app.use("/short-reads", shortReadRoutes(pool));
 
 const PORT = process.env.PORT || 5000;
 
